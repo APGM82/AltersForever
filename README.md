@@ -36,9 +36,10 @@ name or by material. Recipe items in tooltips say who already knows them, who
 can learn them and who still needs more skill. Those lines have their own
 switch in Options, so you can keep them with the item counts turned off.
 
-Cooldowns collects profession cooldowns (transmutes, mooncloth and the like)
-and Dedicated Study from all your characters and tells you in chat when one is
-ready. A cooldown is noted when you craft, so it needs the addon turned on.
+Cooldowns collects profession cooldowns (transmutes, mooncloth, the Salt Shaker
+and the like) and Dedicated Study from all your characters and tells you in chat
+when one is ready. A cooldown is noted when you craft, so it needs the addon
+turned on.
 
 Columns can be sorted by clicking their header. Characters you don't want to
 see can be hidden with a right click, without deleting anything.

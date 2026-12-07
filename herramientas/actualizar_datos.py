@@ -13,8 +13,9 @@ en la tabla se siguen buscando por el nombre.
 
 Cooldowns.lua dice cuanto dura la espera de cada receta que la tiene, y si la comparte con otras (las
 transmutaciones: fabricar una pone todas en espera, lo que dure la fabricada). Tambien la de hechizos que no
-son recetas pero se usan igual, como Estudio dedicado (talento de legado). El addon apunta la hora de
-servidor al fabricar y le suma esto; no le pregunta al juego cuanto falta, porque su cronometro cuenta desde
+son recetas pero se usan igual, como Estudio dedicado (talento de legado) o el Salero (objeto de
+peleteria); de los que se lanzan con un objeto apunta tambien el objeto y la profesion que pide, para la
+lista. El addon apunta la hora de servidor al fabricar y le suma esto; no le pregunta al juego cuanto falta, porque su cronometro cuenta desde
 que se encendio el PC y falla si se reinicia con una espera en marcha.
 """
 
@@ -33,9 +34,11 @@ URL = "https://wago.tools/db2/{tabla}/csv?build={build}"
 RECETA = 9
 LIBRO = 0           # libros de clase (grimorios, manuales): no son de profesion
 APRENDER = "6"      # ItemEffect.TriggerType: ITEM_SPELLTRIGGER_LEARN_SPELL_ID
+USAR = "0"          # ItemEffect.TriggerType: ITEM_SPELLTRIGGER_ON_USE
 ESPERA_MINIMA = 3600  # segundos; por debajo (hoguera, fuego elemental: minutos) no se listan
 OTROS = {
     1225469: "Estudio dedicado",  # talento de legado: +1 a la profesion mas baja, cada 23 h
+    19566: "Salero",              # objeto de peleteria (pide 250): pellejo recio curtido, cada 71 h
 }
 
 
@@ -69,11 +72,12 @@ def main():
     recetas = {int(f["ID"]): int(f["SubclassID"]) for f in tabla("Item", build)
                if int(f["ClassID"]) == RECETA and int(f["SubclassID"]) != LIBRO}
     efectos = {f["ID"]: f for f in tabla("ItemEffect", build)}
+    objeto_efecto = tabla("ItemXItemEffect", build)
     habilidades = tabla("SkillLineAbility", build)
     de_profesion = {int(f["Spell"]) for f in habilidades}
 
     ensena = collections.defaultdict(set)
-    for f in tabla("ItemXItemEffect", build):
+    for f in objeto_efecto:
         objeto, efecto = int(f["ItemID"]), efectos.get(f["ItemEffectID"])
         if objeto in recetas and efecto and efecto["TriggerType"] == APRENDER:
             hechizo = int(efecto["SpellID"])
@@ -101,10 +105,10 @@ def main():
         f.write("}\n")
     print(f"RecipeItems.lua: {len(pares)} objetos")
 
-    esperas(build, habilidades)
+    esperas(build, habilidades, efectos, objeto_efecto)
 
 
-def esperas(build, habilidades):
+def esperas(build, habilidades, efectos, objeto_efecto):
     # solo las de la ventana de profesion: tienen categoria de receta (la hoguera o el dragonizo no)
     recetas = {int(f["Spell"]) for f in habilidades if f["TradeSkillCategoryID"] != "0"} | set(OTROS)
     tiempos = {int(f["SpellID"]): f for f in tabla("SpellCooldowns", build) if f["DifficultyID"] == "0"}
@@ -137,10 +141,25 @@ def esperas(build, habilidades):
     cuantas = collections.Counter(categoria for _, _, categoria in filas)
     filas = [(r, t, c if c and cuantas[c] > 1 else None) for r, t, c in filas]
 
+    # los de OTROS que se lanzan usando un objeto (el Salero): la lista muestra el objeto y su profesion
+    lanzan = collections.defaultdict(set)
+    for f in objeto_efecto:
+        efecto = efectos.get(f["ItemEffectID"])
+        if efecto and efecto["TriggerType"] == USAR and int(efecto["SpellID"]) in OTROS:
+            lanzan[int(efecto["SpellID"])].add(int(f["ItemID"]))
+    objetos = []
+    if lanzan:
+        pide = {int(f["ID"]): int(f["RequiredSkill"]) for f in tabla("ItemSparse", build)}
+        for hechizo, cuales in sorted(lanzan.items()):
+            if len(cuales) > 1:
+                sys.exit(f"{OTROS[hechizo]} ({hechizo}) lo lanzan varios objetos {sorted(cuales)}: el addon guarda uno")
+            objeto = cuales.pop()
+            objetos.append((hechizo, objeto, pide.get(objeto, 0)))
+
     archivo = os.path.join(ADDON, "Cooldowns.lua")
     with open(archivo, "w", encoding="utf-8", newline="\n") as f:
-        f.write("-- Recetas (y Estudio dedicado) con tiempo de espera: cuanto dura y, si la comparten\n")
-        f.write("-- (transmutaciones), su categoria.\n")
+        f.write("-- Recetas con tiempo de espera, y hechizos que se usan igual (Estudio dedicado, Salero): cuanto\n")
+        f.write("-- dura y, si la comparten (transmutaciones), su categoria.\n")
         f.write(f"-- Generado por herramientas/actualizar_datos.py con la build {build}: no tocar a mano.\n\n")
         f.write("local _, ns = ...\n\n")
         f.write("-- hechizo -> { segundos, categoria compartida }\n")
@@ -148,8 +167,13 @@ def esperas(build, habilidades):
         for receta, segundos, categoria in filas:
             extra = f", {categoria}" if categoria else ""
             f.write(f"    [{receta}] = {{ {segundos}{extra} }},\n")
+        f.write("}\n\n")
+        f.write("-- los que se lanzan usando un objeto: hechizo -> { objeto, profesion que pide (0: ninguna) }\n")
+        f.write("ns.cooldownItems = {\n")
+        for hechizo, objeto, profesion in objetos:
+            f.write(f"    [{hechizo}] = {{ {objeto}, {profesion} }},\n")
         f.write("}\n")
-    print(f"Cooldowns.lua: {len(filas)} esperas")
+    print(f"Cooldowns.lua: {len(filas)} esperas, {len(objetos)} de objeto")
 
 
 if __name__ == "__main__":

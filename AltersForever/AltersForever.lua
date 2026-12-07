@@ -614,6 +614,16 @@ local function WatchMail()
     end)
 end
 
+-- lo que hay detras de una espera: su receta o, si se lanza con un objeto (Salero), el objeto y su profesion.
+-- En ns y no local: el archivo esta en el limite de 200 locales de Lua 5.1
+function ns.CooldownSource(id)
+    if db.recipes[id] then return db.recipes[id] end
+    local item = ns.cooldownItems[id]
+    if not item then return {} end
+    return { item = item[1], skill = item[2] ~= 0 and item[2] or nil, icon = C_Item.GetItemIconByID(item[1]),
+             name = C_Item.GetItemNameByID(item[1]) or C_Spell.GetSpellName(id) }
+end
+
 -- una vez por espera
 local function CheckCooldowns()
     if not db.options.cooldownWarning then return end
@@ -623,8 +633,7 @@ local function CheckCooldowns()
         for id, ready in pairs(c.cooldowns or {}) do
             if ready <= now and c.cooldownsWarned[id] ~= ready then
                 c.cooldownsWarned[id] = ready
-                local recipe = db.recipes[id]
-                Say("%s: %s is ready.", ClassColored(c), (recipe and recipe.name) or C_Spell.GetSpellName(id) or id)
+                Say("%s: %s is ready.", ClassColored(c), ns.CooldownSource(id).name or C_Spell.GetSpellName(id) or id)
             end
         end
     end
@@ -4043,7 +4052,7 @@ local function BuildWindow()
         local list = {}
         for _, c in ipairs(SortedChars()) do
             for id, ready in pairs(c.cooldowns or {}) do
-                table.insert(list, { c = c, id = id, ready = ready, recipe = db.recipes[id] or {} })
+                table.insert(list, { c = c, id = id, ready = ready, recipe = ns.CooldownSource(id) })
             end
         end
         table.sort(list, function(a, b) return a.ready < b.ready end)
@@ -4065,8 +4074,10 @@ local function BuildWindow()
         else
             GameTooltip:SetSpellByID(entry.id)
         end
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L["Click: open the profession"], 0.6, 0.6, 0.6)
+        if entry.recipe.skill then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(L["Click: open the profession"], 0.6, 0.6, 0.6)
+        end
     end
     cooldowns.onClick = function(entry, mouse)
         if mouse == "LeftButton" and entry.recipe.skill then OpenRecipes(entry.c, entry.recipe.skill) end
@@ -4074,7 +4085,8 @@ local function BuildWindow()
     local empty = Skin(window.pages[COOLDOWNS_PAGE]:CreateFontString(nil, "OVERLAY", "GameFontNormal"), "dim")
     empty:SetPoint("TOP", 0, -120)
     empty:SetWidth(520)
-    empty:SetText(L["Nothing on cooldown yet. Cooldowns show up here when a character crafts a recipe that has one (transmutes, mooncloth...) or uses Dedicated Study."])
+    empty:SetText(format(L["Nothing on cooldown yet. Cooldowns show up here when a character crafts a recipe that has one (transmutes, mooncloth...) or uses %s or %s."],
+        C_Spell.GetSpellName(19566) or "Salt Shaker", C_Spell.GetSpellName(1225469) or "Dedicated Study"))
     cooldowns.after = function(list) empty:SetShown(#list == 0) end
     window.pages[COOLDOWNS_PAGE].table = cooldowns
     BuildCharacterPage(window.pages[CHARACTER_PAGE])

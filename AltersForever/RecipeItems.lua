@@ -1,5 +1,5 @@
 -- Objetos de receta (patrones, formulas, planos...) y la receta que ensena cada uno.
--- Generado por herramientas/actualizar_datos.py con la build 1.60.1.71139: no tocar a mano.
+-- Generado por herramientas/actualizar_datos.py con la build 1.60.1.71309: no tocar a mano.
 
 local _, ns = ...
 

@@ -1,6 +1,6 @@
--- Recetas (y Estudio dedicado) con tiempo de espera: cuanto dura y, si la comparten
--- (transmutaciones), su categoria.
--- Generado por herramientas/actualizar_datos.py con la build 1.60.1.71139: no tocar a mano.
+-- Recetas con tiempo de espera, y hechizos que se usan igual (Estudio dedicado, Salero): cuanto
+-- dura y, si la comparten (transmutaciones), su categoria.
+-- Generado por herramientas/actualizar_datos.py con la build 1.60.1.71309: no tocar a mano.
 
 local _, ns = ...
 
@@ -18,8 +18,14 @@ ns.cooldowns = {
     [17565] = { 82800, 310 },
     [17566] = { 82800, 310 },
     [18560] = { 342000 },
+    [19566] = { 255600 },
     [22430] = { 7200, 310 },
     [1225469] = { 82800 },
     [1302508] = { 3600 },
     [1317279] = { 169200, 310 },
+}
+
+-- los que se lanzan usando un objeto: hechizo -> { objeto, profesion que pide (0: ninguna) }
+ns.cooldownItems = {
+    [19566] = { 15846, 165 },
 }
