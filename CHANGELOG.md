@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.38
+
+- The Salt Shaker shows up in Cooldowns when you use it, with Leatherworking as its profession, and you get a line in chat when it is ready. It is an item rather than a recipe, so it was left out before.
+- Cooldowns that do not belong to a profession, such as Dedicated Study, no longer say "Click: open the profession" in their tooltip.
+
 ## 1.37
 
 - Cooldowns are now worked out by the addon itself: when you craft, it notes the server time and adds how long that recipe's cooldown lasts, taken from the game data. It used to ask the game, whose clock counts from when the computer was switched on, so after restarting the computer a cooldown could show up almost 50 days too long. Cooldowns saved like that are fixed.
